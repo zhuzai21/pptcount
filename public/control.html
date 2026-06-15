@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>倒计时控制面板</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: rgba(255, 255, 255, 0.84);
+      --text: #1d1d1f;
+      --text-secondary: #86868b;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --danger: #ff3b30;
+      --danger-hover: #ff453a;
+      --success: #34c759;
+      --warn: #ff9f0a;
+      --border: rgba(0, 0, 0, 0.06);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 4px 14px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --card-bg: rgba(44, 44, 46, 0.8);
+        --text: #f5f5f7;
+        --text-secondary: #98989d;
+        --border: rgba(255, 255, 255, 0.08);
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        --shadow-lg: 0 4px 14px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* 头部 */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
+    }
+
+    .header .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .header .ip-info {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 6px 14px;
+      display: inline-block;
+      box-shadow: var(--shadow);
+    }
+
+    .ip-info code {
+      font-family: 'SF Mono', Menlo, Monaco, monospace;
+      color: var(--accent);
+      font-size: 12px;
+    }
+
+    /* 卡片 */
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border: 0.5px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    /* 时间设置 */
+    .time-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      box-shadow: var(--shadow);
+    }
+
+    .preset-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .custom-time {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .custom-time input {
+      width: 64px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 400;
+      text-align: center;
+      font-family: 'SF Mono', Menlo, Monaco, monospace;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .custom-time input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    .custom-time span {
+      font-size: 18px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .custom-time .time-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-left: 2px;
+    }
+
+    .set-time-btn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .set-time-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* 控制按钮 */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .controls.three-col {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .control-btn {
+      padding: 13px 16px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-start {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    .btn-start:hover { filter: brightness(1.08); }
+
+    .btn-pause {
+      background: var(--warn);
+      color: #fff;
+      border-color: var(--warn);
+    }
+    .btn-pause:hover { filter: brightness(1.08); }
+
+    .btn-reset {
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    .btn-reset:hover { background: rgba(128, 128, 128, 0.1); }
+
+    .btn-resume {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-resume:hover { background: var(--accent-hover); }
+
+    .btn-fwd {
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .btn-fwd:hover { background: rgba(128, 128, 128, 0.1); }
+
+    .btn-bwd {
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .btn-bwd:hover { background: rgba(128, 128, 128, 0.1); }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 标题输入 */
+    .title-input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .title-input-group input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .title-input-group input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    .title-input-group button {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* 警告时间 */
+    .warning-options {
+      display: flex;
+      gap: 8px;
+    }
+
+    .warning-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .warning-btn:hover {
+      background: rgba(128, 128, 128, 0.1);
+    }
+
+    .warning-btn.active {
+      background: var(--warn);
+      color: #fff;
+      border-color: var(--warn);
+    }
+
+    /* 状态指示器 */
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+    }
+
+    .status-dot.running { background: var(--success); }
+    .status-dot.paused { background: var(--warn); animation: blink 1s infinite; }
+    .status-dot.stopped { background: var(--text-secondary); }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .status-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* 提示 */
+    .tip {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 20px;
+      line-height: 1.5;
+    }
+
+    .tip strong {
+      color: var(--text);
+    }
+
+    .tip code {
+      font-family: 'SF Mono', Menlo, monospace;
+      background: var(--card-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    /* Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(128,128,128,0.3);
+      border-radius: 28px;
+      transition: 0.2s;
+    }
+    .toggle-slider:before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--success);
+    }
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(20px);
+    }
+
+    /* 响应式 */
+    @media (max-width: 480px) {
+      .time-presets {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .controls.three-col {
+        grid-template-columns: 1fr 1fr;
+      }
+      .warning-options {
+        flex-wrap: wrap;
+      }
+      .warning-btn {
+        flex: 0 0 calc(33.33% - 6px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="main-container">
+    <div class="header">
+      <h1>⏱ 演讲倒计时</h1>
+      <p class="subtitle">控制面板 · 同一网络下均可访问</p>
+      <div class="ip-info" id="ipInfo">
+        本机地址: <code id="localIP">--</code>
+      </div>
+    </div>
+
+    <!-- 状态 -->
+    <div class="card">
+      <div class="status-indicator">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-text" id="statusText">就绪</span>
+        <span style="margin-left:auto;font-size:24px;font-weight:200;font-family:'SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;" id="liveTime">15:00</span>
+      </div>
+    </div>
+
+    <!-- 时间设置 -->
+    <div class="card">
+      <div class="card-title">⏰ 设置时间</div>
+      <div class="time-presets" id="presets">
+        <button class="preset-btn" data-min="5">5 分钟</button>
+        <button class="preset-btn" data-min="10">10 分钟</button>
+        <button class="preset-btn active" data-min="15">15 分钟</button>
+        <button class="preset-btn" data-min="20">20 分钟</button>
+        <button class="preset-btn" data-min="25">25 分钟</button>
+        <button class="preset-btn" data-min="30">30 分钟</button>
+        <button class="preset-btn" data-min="45">45 分钟</button>
+        <button class="preset-btn" data-min="60">60 分钟</button>
+      </div>
+      <div class="custom-time">
+        <input type="number" id="customMin" value="15" min="0" max="999" placeholder="分">
+        <span>:</span>
+        <input type="number" id="customSec" value="0" min="0" max="59" placeholder="秒">
+        <span class="time-label">分 : 秒</span>
+      </div>
+      <button class="set-time-btn" id="setTimeBtn">设置时间</button>
+    </div>
+
+    <!-- 控制按钮 -->
+    <div class="card">
+      <div class="card-title">🎮 控制</div>
+      <div class="controls" id="mainControls">
+        <button class="control-btn btn-start" id="btnStart">▶ 开始</button>
+        <button class="control-btn btn-pause" id="btnPause">⏸ 暂停</button>
+      </div>
+      <div class="controls three-col" style="margin-top:8px;">
+        <button class="control-btn btn-fwd" id="btnFwd">⏩ +1分钟</button>
+        <button class="control-btn btn-bwd" id="btnBwd">⏪ -1分钟</button>
+        <button class="control-btn btn-reset" id="btnReset">↺ 重置</button>
+      </div>
+    </div>
+
+    <!-- 标题设置 -->
+    <div class="card">
+      <div class="card-title">📝 标题</div>
+      <div class="title-input-group">
+        <input type="text" id="titleInput" value="演讲倒计时" placeholder="输入标题" maxlength="20">
+        <button id="setTitleBtn">设置</button>
+      </div>
+    </div>
+
+    <!-- 警告时间 -->
+    <div class="card">
+      <div class="card-title">⚠ 警告提醒</div>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">剩余时间低于设定值时，倒计时显示会变为黄色提醒</p>
+      <div class="warning-options" id="warningOptions">
+        <button class="warning-btn" data-warn="1">1 分钟</button>
+        <button class="warning-btn" data-warn="3">3 分钟</button>
+        <button class="warning-btn active" data-warn="5">5 分钟</button>
+        <button class="warning-btn" data-warn="10">10 分钟</button>
+      </div>
+    </div>
+
+    <!-- 声音设置 -->
+    <div class="card">
+      <div class="card-title">🔔 声音提醒</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:14px;font-weight:500;">警告音效</span>
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:4px;">进入警告阶段时播放提示音</p>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="soundToggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <p class="tip">
+      在同一网络下，用手机或平板访问<br>
+      <code id="remoteIP">http://192.168.x.x:3456/control</code><br>
+      即可远程控制倒计时
+    </p>
+  </div>
+
+  <script>
+    let currentState = null;
+    let activePreset = 15;
+
+    // Web Audio API 音效生成
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioCtx;
+    }
+
+    function playBeep(frequency = 880, duration = 0.15, type = 'sine') {
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + duration);
+      } catch(e) {}
+    }
+
+    function playWarningSound() {
+      playBeep(660, 0.15, 'sine');
+      setTimeout(() => playBeep(880, 0.12, 'sine'), 180);
+    }
+
+    function playUrgentSound() {
+      playBeep(1000, 0.08, 'square');
+      setTimeout(() => playBeep(1000, 0.08, 'square'), 150);
+      setTimeout(() => playBeep(1000, 0.08, 'square'), 300);
+    }
+
+    // 记录上一次的警告状态，避免重复播放
+    let lastWarningState = { warning: false, urgent: false, timeEnd: false };
+    let soundEnabled = true;
+
+    // 获取本机IP
+    async function getIP() {
+      try {
+        const res = await fetch('/api/state');
+        const data = await res.json();
+        currentState = data;
+        updateUI(data);
+      } catch (e) {
+        console.error('获取状态失败:', e);
+      }
+    }
+
+    function getLocalIPFromHost() {
+      const host = window.location.hostname;
+      return host !== 'localhost' && host !== '127.0.0.1' ? host : '请查看终端输出';
+    }
+
+    function updateUI(state) {
+      if (!state) return;
+
+      currentState = state;
+
+      // 更新时间显示
+      const m = state.minutes;
+      const s = state.seconds;
+      const rem = state.remaining;
+      const isOvertime = rem < 0;
+      const remM = Math.floor(Math.abs(rem) / 60);
+      const remS = Math.abs(rem) % 60;
+      const timeStr = isOvertime
+        ? `超时 ${String(remM).padStart(2, '0')}:${String(remS).padStart(2, '0')}`
+        : `${String(remM).padStart(2, '0')}:${String(remS).padStart(2, '0')}`;
+      document.getElementById('liveTime').textContent = timeStr;
+      document.getElementById('liveTime').style.color = isOvertime ? '#ff453a' : '';
+
+      // 更新状态指示器
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      dot.className = 'status-dot';
+      if (state.running && !state.paused) {
+        dot.classList.add('running');
+        statusText.textContent = '进行中';
+      } else if (state.paused) {
+        dot.classList.add('paused');
+        statusText.textContent = '已暂停';
+      } else {
+        dot.classList.add('stopped');
+        statusText.textContent = '就绪';
+      }
+
+      // 更新按钮
+      const btnStart = document.getElementById('btnStart');
+      const btnPause = document.getElementById('btnPause');
+
+      if (state.running && !state.paused) {
+        btnStart.style.display = 'none';
+        btnPause.style.display = '';
+        btnPause.textContent = '⏸ 暂停';
+        btnPause.className = 'control-btn btn-pause';
+        btnPause.onclick = pauseTimer;
+      } else if (state.paused) {
+        btnStart.style.display = '';
+        btnStart.textContent = '▶ 继续';
+        btnStart.className = 'control-btn btn-resume';
+        btnStart.onclick = resumeTimer;
+        btnPause.style.display = 'none';
+      } else {
+        btnStart.style.display = '';
+        btnStart.textContent = '▶ 开始';
+        btnStart.className = 'control-btn btn-start';
+        btnStart.onclick = startTimer;
+        btnPause.style.display = 'none';
+      }
+
+      // 更新标题 - 只在输入框未聚焦时才更新，避免覆盖用户输入
+      const titleInput = document.getElementById('titleInput');
+      if (document.activeElement !== titleInput) {
+        titleInput.value = state.title || '演讲倒计时';
+      }
+
+      // 更新声音开关状态
+      soundEnabled = state.soundEnabled !== false;
+      document.getElementById('soundToggle').checked = soundEnabled;
+
+      // 声音提醒
+      if (soundEnabled && state.running && !state.paused) {
+        const rem = state.remaining;
+        if (rem <= 0 && !lastWarningState.timeEnd) {
+          playUrgentSound();
+          lastWarningState.timeEnd = true;
+          lastWarningState.urgent = true;
+          lastWarningState.warning = true;
+        } else if (rem <= 60 && rem > 0 && !lastWarningState.urgent) {
+          playUrgentSound();
+          lastWarningState.urgent = true;
+          lastWarningState.warning = true;
+        } else if (rem <= state.warningTime && rem > 60 && !lastWarningState.warning) {
+          playWarningSound();
+          lastWarningState.warning = true;
+        }
+        // 重置状态：当倒计时重新开始时（remaining 回到 warningTime 以上）
+        if (rem > state.warningTime && lastWarningState.warning) {
+          lastWarningState = { warning: false, urgent: false, timeEnd: false };
+        }
+      } else {
+        // 非运行状态时重置声音状态
+        lastWarningState = { warning: false, urgent: false, timeEnd: false };
+      }
+
+      // 更新警告时间按钮
+      const warnMin = Math.floor((state.warningTime || 300) / 60);
+      document.querySelectorAll('#warningOptions .warning-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.warn) === warnMin);
+      });
+
+      // 更新预设按钮 & 自定义输入框
+      // 只在输入框未聚焦时更新，避免覆盖用户正在输入的值
+      const customMinInput = document.getElementById('customMin');
+      const customSecInput = document.getElementById('customSec');
+      if (document.activeElement !== customMinInput) {
+        customMinInput.value = state.minutes;
+      }
+      if (document.activeElement !== customSecInput) {
+        customSecInput.value = state.seconds;
+      }
+
+      // 判断当前时间是否匹配某个预设
+      const presetMins = [5, 10, 15, 20, 25, 30, 45, 60];
+      const isPreset = presetMins.includes(state.minutes) && state.seconds === 0;
+      document.querySelectorAll('#presets .preset-btn').forEach(b => {
+        b.classList.toggle('active', isPreset && parseInt(b.dataset.min) === state.minutes);
+      });
+
+      // 更新IP显示 — 使用服务端返回的真实局域网IP
+      const localIP = state.localIP || getLocalIPFromHost();
+      document.getElementById('localIP').textContent = localIP + ':3456';
+      document.getElementById('remoteIP').textContent = 'http://' + localIP + ':3456/control';
+    }
+
+    async function apiCall(url, method = 'POST', body = {}) {
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: method !== 'GET' ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json();
+        if (data.state) {
+          updateUI(data.state);
+        }
+        return data;
+      } catch (e) {
+        console.error('API 调用失败:', e);
+      }
+    }
+
+    async function startTimer() {
+      // 开始前，先用输入框的当前值设置时间，确保自定义时间生效
+      const min = parseInt(document.getElementById('customMin').value) || 0;
+      const sec = parseInt(document.getElementById('customSec').value) || 0;
+      if (min === 0 && sec === 0) {
+        alert('请设置有效的时间');
+        return;
+      }
+      if (sec > 59) {
+        alert('秒数不能超过59');
+        return;
+      }
+      // 先设置时间，再开始
+      await apiCall('/api/set-time', 'POST', { minutes: min, seconds: sec });
+      apiCall('/api/start');
+    }
+
+    function pauseTimer() {
+      apiCall('/api/pause');
+    }
+
+    function resumeTimer() {
+      apiCall('/api/resume');
+    }
+
+    // 预设时间按钮
+    document.getElementById('presets').addEventListener('click', (e) => {
+      if (e.target.classList.contains('preset-btn')) {
+        const min = parseInt(e.target.dataset.min);
+        document.getElementById('customMin').value = min;
+        document.getElementById('customSec').value = 0;
+        apiCall('/api/set-time', 'POST', { minutes: min, seconds: 0 });
+      }
+    });
+
+    // 自定义时间
+    document.getElementById('setTimeBtn').addEventListener('click', () => {
+      const min = parseInt(document.getElementById('customMin').value) || 0;
+      const sec = parseInt(document.getElementById('customSec').value) || 0;
+      if (min === 0 && sec === 0) {
+        alert('请设置有效的时间');
+        return;
+      }
+      if (sec > 59) {
+        alert('秒数不能超过59');
+        return;
+      }
+      apiCall('/api/set-time', 'POST', { minutes: min, seconds: sec });
+    });
+
+    // 重置按钮
+    document.getElementById('btnReset').addEventListener('click', () => {
+      apiCall('/api/reset');
+    });
+
+    // 快进快退
+    document.getElementById('btnFwd').addEventListener('click', () => {
+      apiCall('/api/fast-forward');
+    });
+    document.getElementById('btnBwd').addEventListener('click', () => {
+      apiCall('/api/fast-backward');
+    });
+
+    // 标题设置
+    document.getElementById('setTitleBtn').addEventListener('click', () => {
+      const title = document.getElementById('titleInput').value.trim() || '演讲倒计时';
+      apiCall('/api/title', 'POST', { title });
+    });
+
+    // 警告时间
+    document.getElementById('warningOptions').addEventListener('click', (e) => {
+      if (e.target.classList.contains('warning-btn')) {
+        const min = parseInt(e.target.dataset.warn);
+        apiCall('/api/warning-time', 'POST', { warningMinutes: min });
+      }
+    });
+
+    // 声音开关
+    document.getElementById('soundToggle').addEventListener('change', (e) => {
+      soundEnabled = e.target.checked;
+      apiCall('/api/sound', 'POST', { enabled: soundEnabled });
+      // 重置声音状态标记
+      lastWarningState = { warning: false, urgent: false, timeEnd: false };
+    });
+
+    // 初始加载和轮询
+    getIP();
+    setInterval(getIP, 1000);
+
+    // 初始设置按钮状态
+    document.getElementById('btnPause').style.display = 'none';
+  </script>
+</body>
+</html>

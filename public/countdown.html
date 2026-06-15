@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>演讲倒计时</title>
+  <style>
+    :root {
+      --bg: rgba(0, 0, 0, 0.75);
+      --text: #ffffff;
+      --warn: #ff9f0a;
+      --danger: #ff453a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-app-region: drag;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      background: var(--bg);
+      border-radius: 16px;
+      padding: 14px 22px 16px;
+      min-width: 150px;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .container.warning {
+      background: rgba(255, 159, 10, 0.25);
+      box-shadow: 0 4px 24px rgba(255, 159, 10, 0.25), 0 0 0 0.5px rgba(255, 159, 10, 0.35);
+    }
+
+    .container.danger {
+      background: rgba(255, 69, 58, 0.28);
+      box-shadow: 0 4px 24px rgba(255, 69, 58, 0.3), 0 0 0 0.5px rgba(255, 69, 58, 0.4);
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    .container.time-up {
+      background: rgba(255, 69, 58, 0.35);
+      animation: strongPulse 0.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes strongPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .title {
+      font-size: 10px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.6);
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+
+    .time {
+      font-size: 52px;
+      font-weight: 200;
+      letter-spacing: -2px;
+      color: var(--text);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Mono', 'Menlo', monospace;
+    }
+
+    .time .colon {
+      margin: 0 -6px;
+      opacity: 0.45;
+    }
+
+    .status {
+      font-size: 10px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.2px;
+      margin-top: 2px;
+    }
+
+    .status.paused {
+      color: var(--warn);
+      animation: blink 1.2s ease-in-out infinite;
+    }
+
+    .status.running {
+      color: rgba(52, 199, 89, 0.85);
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .time-up-text {
+      font-size: 24px;
+      font-weight: 400;
+      color: #ffffff;
+      letter-spacing: 1px;
+      line-height: 1.15;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="container">
+    <div class="title" id="title">演讲倒计时</div>
+    <div class="time" id="timeDisplay">
+      <span id="minutes">15</span><span class="colon">:</span><span id="seconds">00</span>
+    </div>
+    <div class="status" id="status">就绪</div>
+  </div>
+
+  <script>
+    const container = document.getElementById('container');
+    const titleEl = document.getElementById('title');
+    const minutesEl = document.getElementById('minutes');
+    const secondsEl = document.getElementById('seconds');
+    const statusEl = document.getElementById('status');
+    const timeDisplay = document.getElementById('timeDisplay');
+
+    let state = null;
+    let warningTime = 300;
+    let clockInterval = null;
+
+    function formatNum(n) {
+      return String(Math.max(0, Math.floor(Math.abs(n)))).padStart(2, '0');
+    }
+
+    function updateDisplay(minutes, seconds, isOvertime) {
+      if (isOvertime) {
+        minutesEl.textContent = formatNum(minutes);
+        secondsEl.textContent = formatNum(seconds);
+        timeDisplay.innerHTML = '<span id="minutes">' + formatNum(minutes) + '</span>:<span id="seconds">' + formatNum(seconds) + '</span>';
+        // 重新获取引用
+        minutesEl = document.getElementById('minutes');
+        secondsEl = document.getElementById('seconds');
+      } else {
+        minutesEl.textContent = formatNum(minutes);
+        secondsEl.textContent = formatNum(seconds);
+      }
+    }
+
+    function updateStatus() {
+      container.classList.remove('warning', 'danger', 'time-up');
+      statusEl.classList.remove('paused', 'running');
+
+      if (!state) return;
+
+      titleEl.textContent = state.title || '演讲倒计时';
+      warningTime = state.warningTime || 300;
+
+      const remaining = state.remaining;
+      const isOvertime = remaining < 0;
+
+      if (remaining <= 0 && state.running) {
+        // 时间到或超时
+        container.classList.add('time-up');
+        const absRem = Math.abs(remaining);
+        const om = Math.floor(absRem / 60);
+        const os = Math.floor(absRem % 60);
+        if (remaining === 0) {
+          timeDisplay.innerHTML = '<div class="time-up-text">时间到</div>';
+          statusEl.textContent = '请结束演讲';
+        } else {
+          timeDisplay.innerHTML = '<div class="time-up-text">超时 ' + String(om).padStart(2,'0') + ':' + String(os).padStart(2,'0') + '</div>';
+          statusEl.textContent = '已超时';
+        }
+        statusEl.classList.add('paused');
+      } else if (remaining <= 60 && state.running) {
+        container.classList.add('danger');
+        updateDisplay(Math.floor(remaining / 60), remaining % 60, false);
+      } else if (remaining <= warningTime && state.running) {
+        container.classList.add('warning');
+        updateDisplay(Math.floor(remaining / 60), remaining % 60, false);
+      } else {
+        updateDisplay(Math.floor(remaining / 60), Math.floor(remaining % 60), false);
+      }
+
+      if ((remaining > 0 || !state.running) && !isOvertime) {
+        if (state.paused) {
+          statusEl.textContent = '已暂停';
+          statusEl.classList.add('paused');
+        } else if (state.running) {
+          statusEl.textContent = '进行中';
+          statusEl.classList.add('running');
+        } else {
+          statusEl.textContent = '就绪';
+        }
+      }
+    }
+
+    function updateClock() {
+      if (!state || !state.running || state.paused) return;
+
+      const now = Date.now();
+      const elapsed = Math.floor((now - state.startTime) / 1000);
+      const remaining = state.pausedRemaining - elapsed;  // 可为负数
+
+      state.remaining = remaining;
+
+      updateStatus();  // 超时后继续 updateStatus 来显示超时时间
+
+      container.classList.remove('warning', 'danger', 'time-up');
+      if (remaining <= 0) {
+        container.classList.add('time-up');
+      } else if (remaining <= 60) {
+        container.classList.add('danger');
+      } else if (remaining <= warningTime) {
+        container.classList.add('warning');
+      }
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch('/api/state');
+        state = await res.json();
+        updateStatus();
+
+        if (state.running && !state.paused) {
+          // 无论是否超时，只要 running 且未 paused 就继续计时
+          if (!clockInterval) {
+            clockInterval = setInterval(updateClock, 200);
+          }
+        } else {
+          if (clockInterval) {
+            clearInterval(clockInterval);
+            clockInterval = null;
+          }
+        }
+      } catch (e) {
+        console.error('获取状态失败:', e);
+      }
+    }
+
+    fetchState();
+    setInterval(fetchState, 1000);
+  </script>
+</body>
+</html>
